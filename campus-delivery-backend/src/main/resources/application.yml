@@ -1,0 +1,119 @@
+server:
+  port: 8080
+  # 开启虚拟线程 (JDK 21 特性，Spring Boot 3.2+ 大幅提升并发吞吐)
+  tomcat:
+    threads:
+      max: 200
+    # 启用 HTTP 响应压缩
+    compression:
+      enabled: true
+      mime-types: application/json,text/html,text/css,application/javascript
+      min-response-size: 1024
+
+spring:
+  # 虚拟线程（如 JDK21 可开启，JDK17 自动降级为平台线程池）
+  threads:
+    virtual:
+      enabled: false
+  aop:
+    proxy-target-class: true
+  application:
+    name: campus-delivery
+
+  # 数据源 (HikariCP - 业界最快连接池)
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/campus_delivery?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root123}
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      pool-name: CampusHikariPool
+
+  # Redis
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 5000
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+
+  # Jackson
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+  # 文件上传
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 50MB
+
+# MyBatis-Plus
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.campus.delivery.entity
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: true
+    # 生产环境关闭 SQL 日志
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 项目自定义配置
+campus:
+  # JWT 配置
+  jwt:
+    secret: ${JWT_SECRET:campusDeliverySecretKey2024XiAnShiYouUniversityHuyiCampusVeryLong}
+    # token 有效期 24 小时 (秒)
+    expire: 86400
+    header: Authorization
+  # 校园中心坐标 (西安石油大学鄠邑校区 约 34.11°N, 108.61°E)
+  campus-center:
+    latitude: 34.1123
+    longitude: 108.6101
+  # 模拟配置
+  simulation:
+    # 位置推送间隔 (毫秒)
+    location-push-interval: 1000
+    # 配送速度倍率
+    speed-multiplier: 10
+
+# Knife4j (API 文档)
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+# SpringDoc OpenAPI
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: default
+      paths-to-match: /**
+      packages-to-scan: com.campus.delivery.controller
+
+logging:
+  level:
+    com.campus.delivery: debug
+    org.springframework: warn

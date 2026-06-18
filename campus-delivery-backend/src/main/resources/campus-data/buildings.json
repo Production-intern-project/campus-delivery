@@ -1,0 +1,31 @@
+{
+  "campusName": "西安石油大学鄠邑校区",
+  "center": { "latitude": 34.1123, "longitude": 108.6101 },
+  "description": "位于西安市鄠邑区丰京路560号,校园西侧为潭峪河,东大门模拟石油钻井井架造型",
+  "scale": "1单位=1米",
+  "buildings": [
+    { "name": "东大门(井架造型)", "type": "GATE",       "x":  480, "z":  -20, "w": 51, "h": 14, "d":  8, "color": "#8C8C8C", "roof": "#595959" },
+    { "name": "学生一食堂",       "type": "CAFETERIA",  "x":   80, "z":   60, "w": 60, "h": 12, "d": 45, "color": "#D4A574", "roof": "#A0522D" },
+    { "name": "学生二食堂",       "type": "CAFETERIA",  "x":   40, "z":  140, "w": 55, "h": 12, "d": 40, "color": "#E6B89C", "roof": "#B07142" },
+    { "name": "博思楼(B楼)",      "type": "TEACHING",   "x":  160, "z":  -40, "w": 50, "h": 21, "d": 18, "color": "#9DB4C0", "roof": "#5D7B8C" },
+    { "name": "博览楼(A楼)",      "type": "TEACHING",   "x":  210, "z":  -70, "w": 50, "h": 21, "d": 18, "color": "#9DB4C0", "roof": "#5D7B8C" },
+    { "name": "鄠邑校区图书馆",   "type": "LIBRARY",    "x":  -30, "z":   10, "w": 70, "h": 36, "d": 55, "color": "#B8C5D6", "roof": "#7D8FA8" },
+    { "name": "延长石油大楼",     "type": "LAB",        "x":  120, "z":  180, "w": 45, "h": 24, "d": 35, "color": "#A3A3A3", "roof": "#525252" },
+    { "name": "院系楼",           "type": "LAB",        "x": -110, "z":  -50, "w": 60, "h": 18, "d": 30, "color": "#A3A3A3", "roof": "#737373" },
+    { "name": "1号宿舍楼",        "type": "DORMITORY",  "x": -220, "z": -150, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "2号宿舍楼",        "type": "DORMITORY",  "x": -185, "z": -175, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "3号宿舍楼",        "type": "DORMITORY",  "x": -150, "z": -200, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "4号宿舍楼",        "type": "DORMITORY",  "x": -115, "z": -225, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "5号宿舍楼",        "type": "DORMITORY",  "x":  -80, "z": -250, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "6号宿舍楼",        "type": "DORMITORY",  "x":  -45, "z": -275, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "7号宿舍楼",        "type": "DORMITORY",  "x":  -10, "z": -300, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "8号宿舍楼",        "type": "DORMITORY",  "x": -270, "z": -150, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "9号宿舍楼",        "type": "DORMITORY",  "x": -235, "z": -175, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "10号宿舍楼",       "type": "DORMITORY",  "x": -320, "z": -200, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "11号宿舍楼",       "type": "DORMITORY",  "x": -285, "z": -225, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "12号宿舍楼",       "type": "DORMITORY",  "x": -250, "z": -250, "w": 18, "h": 21, "d": 14, "color": "#F5E6D3", "roof": "#B8956A" },
+    { "name": "众创广场",         "type": "SQUARE",     "x":  240, "z":   90, "w": 80, "h":  3, "d": 60, "color": "#A8C8A8", "roof": "#7BA37B" },
+    { "name": "体育场",           "type": "STADIUM",    "x":  320, "z": -100, "w":120, "h": 15, "d": 90, "color": "#7CB342", "roof": "#558B2F" },
+    { "name": "体育馆",           "type": "STADIUM",    "x":  370, "z": -130, "w": 60, "h": 18, "d": 50, "color": "#7CB342", "roof": "#558B2F" }
+  ]
+}

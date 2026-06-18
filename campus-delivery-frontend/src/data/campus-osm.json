@@ -1,0 +1,13 @@
+{
+  "campusName": "西安石油大学鄠邑校区",
+  "center": {
+    "latitude": 34.1035,
+    "longitude": 108.6589
+  },
+  "buildings": [],
+  "roads": [],
+  "stats": {
+    "buildingCount": 0,
+    "roadCount": 0
+  }
+}

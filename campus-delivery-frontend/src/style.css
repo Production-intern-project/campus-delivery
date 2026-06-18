@@ -1,0 +1,47 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, sans-serif;
+  background: #0a0e1a;
+  color: #e0e6f0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 科技风滚动条 */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 180, 255, 0.3);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 180, 255, 0.5);
+}
+
+/* 科技风全局变量 */
+:root {
+  --color-primary: #00b4ff;
+  --color-primary-dim: rgba(0, 180, 255, 0.3);
+  --color-accent: #00ffc8;
+  --color-warning: #ffa940;
+  --color-danger: #ff4d4f;
+  --color-success: #52c41a;
+  --bg-panel: rgba(6, 14, 32, 0.85);
+  --bg-panel-hover: rgba(10, 22, 48, 0.9);
+  --border-glow: rgba(0, 180, 255, 0.25);
+  --text-primary: #e0e6f0;
+  --text-secondary: #8a9bb5;
+  --text-dim: #4a5a72;
+}

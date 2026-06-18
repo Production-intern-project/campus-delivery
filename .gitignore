@@ -1,0 +1,57 @@
+# ==================================
+# 校园智能配送系统 · .gitignore
+# ==================================
+
+# ---- 构建产物 ----
+target/
+dist/
+*.class
+*.jar
+*.war
+
+# ---- 依赖目录 (npm/maven) ----
+node_modules/
+.pnpm-store/
+
+# ---- IDE ----
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+.project
+.classpath
+.settings/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---- 环境变量 / 密钥 ----
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ---- 日志 ----
+*.log
+logs/
+
+# ---- 临时文件 ----
+*.tmp
+*.bak
+*.cache
+
+# ---- 大文件 / 安装包 ----
+*.exe
+*.msi
+*.dmg
+*.pkg
+
+# ---- 反编译参考 (本地保留, 不上传) ----
+shuangti-decompile/
+
+# ---- Maven wrapper (可选保留) ----
+# .mvn/
