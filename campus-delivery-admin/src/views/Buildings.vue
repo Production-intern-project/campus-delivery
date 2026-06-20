@@ -341,7 +341,7 @@ onMounted(loadData)
   font-size: 24px;
 }
 .stat-value { font-size: 26px; font-weight: bold; color: #333; line-height: 1.2; }
-.stat-label { font-size: 13px; color: #999; margin-top: 2px; }
+.stat-label { font-size: 13px; color: #666; margin-top: 2px; }
 
 .card-header { display: flex; justify-content: space-between; align-items: center; }
 .filters { display: flex; gap: 8px; }

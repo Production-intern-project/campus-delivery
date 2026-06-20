@@ -135,5 +135,5 @@ onMounted(async () => {
 .stat-row { margin-bottom: 0; }
 .stat-card { text-align: center; }
 .stat-value { font-size: 28px; font-weight: bold; color: #409eff; }
-.stat-label { font-size: 13px; color: #999; margin-top: 4px; }
+.stat-label { font-size: 13px; color: #666; margin-top: 4px; }
 </style>

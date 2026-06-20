@@ -84,15 +84,15 @@ public class Order implements Serializable {
     private Long cabinetId;
 
     /** 关联楼栋ID */
-    @TableField("building_id")
+    @TableField(exist = false)
     private Long buildingId;
 
     /** 楼层 */
-    @TableField("floor_num")
+    @TableField(exist = false)
     private String floorNum;
 
     /** 房间号 */
-    @TableField("room_number")
+    @TableField(exist = false)
     private String roomNumber;
 
     @TableField(fill = FieldFill.INSERT)

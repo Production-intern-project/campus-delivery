@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartCampus — 重新定义校园</title>
+<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;700;900&family=Playfair+Display:wght@400;600;700;900&display=swap');
+:root{--gold:#b8944f;--warm:#c06a4a;--cream:#faf7f2;--ink:#1a1815;--ink-mid:#4a4540;--ink-light:#8a827c}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Noto Serif SC','SimSun',serif;background:var(--cream);color:var(--ink);overflow-x:hidden;-webkit-font-smoothing:antialiased;cursor:none}
+
+/* ===== 光标 ===== */
+.cursor,.cursor-dot{position:fixed;pointer-events:none;z-index:10000;transform:translate(-50%,-50%)}
+.cursor{width:12px;height:12px;border:1.5px solid var(--gold);border-radius:50%;transition:width 0.3s,height 0.3s;mix-blend-mode:difference}
+.cursor.hover{width:44px;height:44px;border-color:var(--warm);background:rgba(192,106,74,0.06)}
+.cursor-dot{width:4px;height:4px;background:var(--gold);border-radius:50%;z-index:10001}
+.trail{position:fixed;width:5px;height:5px;background:var(--gold);border-radius:50%;pointer-events:none;z-index:9999;animation:trailFade 0.7s ease-out forwards}
+@keyframes trailFade{0%{opacity:0.4;transform:scale(1)}100%{opacity:0;transform:scale(0)}}
+@keyframes burstOut{0%{transform:translate(0,0) scale(1);opacity:0.5}100%{transform:translate(var(--bx),var(--by)) scale(0);opacity:0}}
+
+/* ===== 电影开场倒计时 ===== */
+.countdown-overlay{position:fixed;inset:0;z-index:10002;background:var(--ink);display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 0.3s}
+.countdown-overlay.show{opacity:1}
+.countdown-num{font-family:'Playfair Display',serif;font-size:200px;font-weight:900;color:var(--cream);animation:countPop 0.6s ease-out;letter-spacing:-10px}
+@keyframes countPop{0%{transform:scale(3);opacity:0}30%{transform:scale(0.8);opacity:1}100%{transform:scale(1);opacity:1}}
+
+/* ===== 胶片颗粒 ===== */
+.film-grain{position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:0.018;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 0.5s steps(10) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}50%{transform:translate(1px,-1px)}75%{transform:translate(-1px,-2px)}100%{transform:translate(2px,1px)}}
+
+/* ===== 胶片划痕 ===== */
+.film-scratch{position:fixed;inset:0;pointer-events:none;z-index:9997;opacity:0;background:linear-gradient(90deg,transparent 45%,rgba(255,255,255,0.015) 45.5%,rgba(255,255,255,0.015) 46%,transparent 46.5%);animation:scratchAppear 8s linear infinite}
+@keyframes scratchAppear{0%,90%,100%{opacity:0}91%{opacity:1}92%{opacity:1}93%{opacity:0}}
+
+/* ===== 漏光 ===== */
+.light-leak{position:fixed;inset:0;pointer-events:none;z-index:9996;opacity:0;background:radial-gradient(ellipse at 10% 20%,rgba(255,200,100,0.06),transparent 60%)}
+.light-leak.active{animation:leakFlash 0.3s ease-out}
+@keyframes leakFlash{0%{opacity:0.6}100%{opacity:0}}
+
+/* ===== 电影黑边 ===== */
+.cinema-mask{position:fixed;inset:0;pointer-events:none;z-index:9995;border:solid var(--cream);border-width:0;transition:border-width 1s cubic-bezier(0.16,1,0.3,1)}
+.cinema-mask.active{border-width:8vh 0}
+
+
+
+/* ===== 投影机光锥 ===== */
+.projector-beam{position:fixed;top:-10%;left:50%;width:80vw;height:120vh;pointer-events:none;z-index:1;opacity:0.015;background:radial-gradient(ellipse at 50% 0%,rgba(255,220,160,0.3),transparent 70%);transform:translateX(-50%);animation:beamFlicker 0.15s ease-in-out infinite}
+@keyframes beamFlicker{0%,100%{opacity:0.015}50%{opacity:0.02}25%{opacity:0.012}75%{opacity:0.018}}
+
+/* ===== 动态背景 ===== */
+.bg-cinema{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(140px);animation:orbFloat 14s ease-in-out infinite}
+.bg-orb:nth-child(1){width:700px;height:700px;background:radial-gradient(circle,rgba(184,148,79,0.1),transparent);top:-15%;left:-10%}
+.bg-orb:nth-child(2){width:550px;height:550px;background:radial-gradient(circle,rgba(192,106,74,0.08),transparent);bottom:-10%;right:-8%;animation-delay:-5s}
+.bg-orb:nth-child(3){width:450px;height:450px;background:radial-gradient(circle,rgba(184,148,79,0.06),transparent);top:55%;left:65%;animation-delay:-9s}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}20%{transform:translate(40px,-30px) scale(1.2)}40%{transform:translate(-30px,20px) scale(0.9)}60%{transform:translate(20px,40px) scale(1.15)}80%{transform:translate(-40px,-15px) scale(0.95)}}
+.bg-dots{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0.025;background-image:radial-gradient(circle,var(--ink) 1px,transparent 1px);background-size:40px 40px;animation:dotsShift 30s linear infinite}
+@keyframes dotsShift{0%{transform:translate(0,0)}100%{transform:translate(40px,40px)}}
+.dust-mote{position:absolute;border-radius:50%;background:rgba(184,148,79,0.12);animation:moteFloat linear infinite}
+@keyframes moteFloat{0%{transform:translateY(110vh) translateX(0) scale(0);opacity:0}5%{opacity:0.5}50%{opacity:0.2}95%{opacity:0.04}100%{transform:translateY(-10vh) translateX(80px) scale(1.5);opacity:0}}
+
+/* 电影几何帧 */
+.bg-frame{position:fixed;pointer-events:none;z-index:0;border:1px solid rgba(184,148,79,0.05);animation:frameDrift 30s ease-in-out infinite}
+.bg-frame:nth-child(8){width:90vw;height:85vh;top:7.5vh;left:5vw}
+.bg-frame:nth-child(9){width:30vw;height:30vw;top:15%;right:10%;animation-delay:-12s;border-radius:50%;border-style:dashed}
+
+/* ===== 导航 ===== */
+.navbar{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 60px;height:80px;display:flex;align-items:center;justify-content:space-between;transition:all 0.8s cubic-bezier(0.16,1,0.3,1)}
+.navbar.scrolled{background:rgba(250,247,242,0.9);backdrop-filter:blur(30px);border-bottom:1px solid rgba(0,0,0,0.04)}
+.nav-logo{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;letter-spacing:6px;color:var(--ink);animation:logoGlow 4s ease-in-out infinite}
+@keyframes logoGlow{0%,100%{text-shadow:0 0 0 transparent}50%{text-shadow:0 0 20px rgba(184,148,79,0.2)}}
+.nav-links{display:flex;gap:40px;list-style:none}
+.nav-links a{color:var(--ink-light);text-decoration:none;font-size:13px;font-weight:300;letter-spacing:3px;text-transform:uppercase;transition:all 0.5s;position:relative}
+.nav-links a::after{content:'';position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);width:0;height:1px;background:var(--gold);transition:width 0.5s cubic-bezier(0.16,1,0.3,1)}
+.nav-links a:hover{color:var(--ink)}.nav-links a:hover::after{width:100%}
+
+/* ===== 场记板 ===== */
+.clapper{position:absolute;top:20px;left:calc(50% - 60px);font-size:11px;letter-spacing:2px;color:var(--ink-light);text-align:center;animation:fadeUp 1.5s ease 0s both}
+.clapper-line{width:40px;height:1px;background:var(--gold);margin:6px auto}
+
+/* ===== Hero ===== */
+.hero{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:0 60px}
+.hero-inner{max-width:1000px;text-align:center;position:relative}
+.hero-eyebrow{display:inline-block;font-size:12px;letter-spacing:10px;text-transform:uppercase;color:var(--gold);margin-bottom:32px;font-weight:300;animation:charReveal 1.2s steps(40) both}
+@keyframes charReveal{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(48px,9vw,130px);font-weight:900;line-height:0.92;letter-spacing:-3px;color:var(--ink);animation:fadeUp3D 1.5s ease 0.15s both}
+@keyframes fadeUp3D{from{opacity:0;transform:translateY(60px) rotateX(10deg)}to{opacity:1;transform:translateY(0) rotateX(0)}}
+.hero h1 em{font-style:italic;display:block;background:linear-gradient(180deg,var(--gold),var(--warm),var(--gold));background-size:100% 300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradFlow 5s ease-in-out infinite}
+@keyframes gradFlow{0%,100%{background-position:0% 0%}50%{background-position:0% 100%}}
+.hero-line{width:1px;height:60px;background:linear-gradient(transparent,var(--gold),transparent);margin:48px auto;animation:lineGrow 1.5s ease 0.3s both}
+@keyframes lineGrow{from{height:0;opacity:0}to{height:60px;opacity:1}}
+.hero-desc{font-size:clamp(15px,2vw,18px);color:var(--ink-light);max-width:580px;margin:0 auto 56px;line-height:2;font-weight:300;animation:fadeUp 1.5s ease 0.45s both}
+.hero-actions{display:flex;gap:24px;justify-content:center;animation:fadeUp 1.5s ease 0.6s both}
+/* 字幕条 */
+.subtitle-bar{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);padding:8px 28px;border:1px solid rgba(184,148,79,0.2);animation:fadeUp 1.5s ease 0.8s both}
+.subtitle-bar p{font-size:11px;letter-spacing:4px;color:var(--ink-light);font-weight:300}
+.btn-cinema{padding:18px 44px;font-size:13px;font-weight:300;letter-spacing:5px;text-transform:uppercase;cursor:pointer;transition:all 0.6s cubic-bezier(0.16,1,0.3,1);text-decoration:none;position:relative;overflow:hidden}
+.btn-cinema-primary{background:var(--ink);color:var(--cream);border:none}
+.btn-cinema-primary::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--gold),var(--warm));opacity:0;transition:opacity 0.5s}
+.btn-cinema-primary:hover::before{opacity:1}
+.btn-cinema-primary span{position:relative;z-index:1}
+.btn-cinema-primary:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,0.15)}
+.btn-cinema-ghost{background:transparent;color:var(--ink-mid);border:1px solid rgba(184,148,79,0.25)}
+.btn-cinema-ghost:hover{border-color:var(--gold);background:rgba(184,148,79,0.04);transform:translateY(-3px)}
+.scroll-hint{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px;animation:fadeUp 1.5s ease 1s both;cursor:pointer}
+.scroll-hint span{font-size:9px;letter-spacing:5px;color:var(--ink-light);animation:textPulse 2s ease-in-out infinite}
+@keyframes textPulse{0%,100%{opacity:0.3}50%{opacity:0.8}}
+.scroll-line{width:1px;height:36px;background:linear-gradient(transparent,rgba(184,148,79,0.5));animation:scrollPulse 2.5s ease-in-out infinite}
+@keyframes scrollPulse{0%,100%{height:36px;opacity:0.25}50%{height:56px;opacity:0.75}}
+.hero-float{position:absolute;pointer-events:none;font-size:36px;opacity:0.05;animation:heroFloat 7s ease-in-out infinite}
+.hero-float:nth-child(1){top:15%;left:10%}.hero-float:nth-child(2){top:25%;right:12%;animation-delay:-3s;font-size:26px}.hero-float:nth-child(3){bottom:20%;left:15%;animation-delay:-6s}
+@keyframes heroFloat{0%,100%{transform:translateY(0) rotate(0deg)}33%{transform:translateY(-30px) rotate(5deg)}66%{transform:translateY(15px) rotate(-3deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(50px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== 胶片帧过渡横线 ===== */
+.film-wipe{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);z-index:2;opacity:0;transition:opacity 0.6s;pointer-events:none}
+section:hover>.film-wipe{opacity:0.3}
+
+/* ===== 通用 ===== */
+section{position:relative;z-index:1;padding:140px 60px}
+.section-number{font-family:'Playfair Display',serif;font-size:150px;font-weight:900;opacity:0;position:absolute;top:-30px;left:60px;pointer-events:none;color:var(--gold);transition:all 2s ease;transform:translateX(-40px)}
+.section-number.visible{opacity:0.035;transform:translateX(0)}
+.container{max-width:1100px;margin:0 auto}
+.section-header{text-align:center;max-width:700px;margin:0 auto 80px}
+.section-eyebrow{font-size:11px;letter-spacing:6px;text-transform:uppercase;color:var(--gold);margin-bottom:20px;font-weight:300}
+.section-header h2{font-family:'Playfair Display',serif;font-size:clamp(32px,5vw,56px);font-weight:700;letter-spacing:-1px;margin-bottom:20px}
+.section-header p{color:var(--ink-light);font-size:15px;line-height:1.8;font-weight:300}
+
+/* ===== 数字统计 ===== */
+.numbers-row{display:grid;grid-template-columns:repeat(4,1fr);max-width:1000px;margin:0 auto;border-top:1px solid rgba(0,0,0,0.05);border-bottom:1px solid rgba(0,0,0,0.05);padding:64px 0;position:relative;z-index:1}
+.num-item{text-align:center;position:relative;transition:transform 0.5s cubic-bezier(0.34,1.56,0.64,1)}
+.num-item:hover{transform:scale(1.08)}
+.num-item::after{content:'';position:absolute;right:0;top:20%;height:60%;width:1px;background:rgba(0,0,0,0.05)}
+.num-item:last-child::after{display:none}
+.num-value{font-family:'Playfair Display',serif;font-size:60px;font-weight:700;color:var(--gold);line-height:1}
+.num-label{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--ink-light);margin-top:14px;font-weight:300}
+
+/* ===== 特性卡片 ===== */
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1px;background:rgba(0,0,0,0.03)}
+.feature-item{background:var(--cream);padding:60px 44px;transition:all 0.7s cubic-bezier(0.16,1,0.3,1);position:relative;overflow:hidden}
+.feature-item::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(184,148,79,0.08),transparent 60%);opacity:0;transition:opacity 0.7s}
+.feature-item::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0;transition:opacity 0.5s}
+.feature-item:hover::before{opacity:1}
+.feature-item:hover::after{opacity:0.5}
+.feature-item:hover{transform:translateY(-6px)}
+.feature-num{font-family:'Playfair Display',serif;font-size:44px;color:rgba(184,148,79,0.12);margin-bottom:24px;transition:all 0.5s}
+.feature-item:hover .feature-num{color:rgba(184,148,79,0.25);transform:scale(1.1)}
+.feature-item h3{font-size:20px;font-weight:600;margin-bottom:14px;letter-spacing:1px;transition:color 0.5s}
+.feature-item:hover h3{color:var(--gold)}
+.feature-item p{color:var(--ink-light);font-size:14px;line-height:1.8;font-weight:300}
+
+/* ===== 展示 ===== */
+.split-row{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.split-visual{position:relative;aspect-ratio:4/3;background:linear-gradient(160deg,rgba(184,148,79,0.04),rgba(192,106,74,0.02));border:1px solid rgba(0,0,0,0.05);display:flex;align-items:center;justify-content:center;font-size:100px;overflow:hidden;transition:transform 0.8s}
+.split-visual:hover{transform:scale(1.02)}
+/* 画框角标 */
+.split-visual::before{content:'';position:absolute;inset:8px;border:1px solid rgba(184,148,79,0.1);pointer-events:none}
+.split-visual .corner{position:absolute;width:20px;height:20px;border-color:var(--gold);border-style:solid;opacity:0.2;transition:opacity 0.5s}
+.split-visual:hover .corner{opacity:0.5}
+.corner-tl{top:4px;left:4px;border-width:1px 0 0 1px}
+.corner-tr{top:4px;right:4px;border-width:1px 1px 0 0}
+.corner-bl{bottom:4px;left:4px;border-width:0 0 1px 1px}
+.corner-br{bottom:4px;right:4px;border-width:0 1px 1px 0}
+.inner-glow{position:absolute;width:250px;height:250px;background:radial-gradient(circle,rgba(184,148,79,0.1),transparent);border-radius:50%;filter:blur(70px);animation:pulseSlow 6s ease-in-out infinite}
+@keyframes pulseSlow{0%,100%{transform:scale(1);opacity:0.5}50%{transform:scale(1.6);opacity:0.15}}
+.floating-icon{position:absolute;font-size:26px;opacity:0.1;animation:iconWander 8s ease-in-out infinite;transition:opacity 0.6s}
+.split-visual:hover .floating-icon{opacity:0.18}
+.floating-icon:nth-child(3){top:12%;left:18%}.floating-icon:nth-child(4){top:55%;right:12%;animation-delay:-2.5s;font-size:34px}.floating-icon:nth-child(5){bottom:18%;left:22%;animation-delay:-5s}.floating-icon:nth-child(6){top:25%;right:28%;animation-delay:-7s;font-size:20px}
+@keyframes iconWander{0%,100%{transform:translate(0,0) rotate(0deg)}25%{transform:translate(18px,-25px) rotate(6deg)}50%{transform:translate(-12px,14px) rotate(-4deg)}75%{transform:translate(-22px,-8px) rotate(3deg)}}
+/* 场景标记 */
+.scene-tag{position:absolute;top:10px;right:14px;font-size:9px;letter-spacing:3px;color:var(--gold);opacity:0.3;font-weight:300}
+.split-text h3{font-family:'Playfair Display',serif;font-size:38px;font-weight:700;margin-bottom:20px;letter-spacing:-0.5px}
+.split-text p{color:var(--ink-light);font-size:15px;line-height:2;margin-bottom:28px;font-weight:300}
+.cinema-list{list-style:none}
+.cinema-list li{padding:14px 0;color:var(--ink-light);font-size:14px;font-weight:300;display:flex;align-items:center;gap:14px;border-bottom:1px solid rgba(0,0,0,0.04);transition:all 0.45s cubic-bezier(0.16,1,0.3,1)}
+.cinema-list li:hover{color:var(--ink);padding-left:10px;border-bottom-color:rgba(184,148,79,0.15)}
+.cinema-list li::before{content:'';width:5px;height:5px;background:var(--gold);border-radius:50%;transition:all 0.4s}
+.cinema-list li:hover::before{transform:scale(1.8);box-shadow:0 0 8px rgba(184,148,79,0.3)}
+
+/* ===== CTA ===== */
+.cta-section{text-align:center;background:linear-gradient(180deg,transparent,rgba(184,148,79,0.05),transparent);border-top:1px solid rgba(0,0,0,0.05);border-bottom:1px solid rgba(0,0,0,0.05);padding:120px 60px;position:relative;overflow:hidden}
+.cta-section::before{content:'';position:absolute;width:500px;height:500px;background:radial-gradient(circle,rgba(184,148,79,0.04),transparent);top:-200px;right:-200px;border-radius:50%;animation:pulseSlow 5s ease-in-out infinite}
+.cta-section h2{font-family:'Playfair Display',serif;font-size:clamp(32px,5vw,60px);font-weight:700;letter-spacing:-1px;margin-bottom:16px;position:relative;z-index:1}
+.cta-section p{color:var(--ink-light);font-size:16px;max-width:500px;margin:0 auto 48px;font-weight:300;position:relative;z-index:1}
+
+/* ===== Footer ===== */
+footer{position:relative;z-index:1;text-align:center;padding:80px 60px}
+/* 胶片尾 End */
+.footer-reel{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:20px}
+.footer-reel .reel-dot{width:8px;height:8px;background:var(--gold);border-radius:50%;animation:reelBlink 1.5s ease-in-out infinite}
+.footer-reel .reel-dot:nth-child(2){animation-delay:0.3s}.footer-reel .reel-dot:nth-child(3){animation-delay:0.6s}
+@keyframes reelBlink{0%,100%{opacity:0.2;transform:scale(0.8)}50%{opacity:1;transform:scale(1.2)}}
+.footer-logo{font-family:'Playfair Display',serif;font-size:20px;letter-spacing:8px;color:var(--gold);margin-bottom:8px}
+.footer-text{font-size:9px;letter-spacing:3px;color:var(--ink-light);font-weight:300}
+footer p{color:var(--ink-light);font-size:12px;letter-spacing:2px;font-weight:300;margin-top:8px}
+
+/* ===== 滚动显动画 ===== */
+.cinema-reveal{opacity:0;transition:all 1.3s cubic-bezier(0.16,1,0.3,1)}
+.cinema-reveal.up{transform:translateY(70px)}
+.cinema-reveal.left{transform:translateX(-80px)}
+.cinema-reveal.right{transform:translateX(80px)}
+.cinema-reveal.scale{transform:scale(0.82)}
+.cinema-reveal.blur{transform:translateY(30px);filter:blur(10px)}
+.cinema-reveal.visible{opacity:1;transform:none;filter:blur(0)}
+.delay-1{transition-delay:0.04s}.delay-2{transition-delay:0.08s}.delay-3{transition-delay:0.12s}
+.delay-4{transition-delay:0.16s}.delay-5{transition-delay:0.2s}.delay-6{transition-delay:0.24s}
+
+@media(max-width:768px){
+  .nav-links{display:none}.navbar{padding:0 24px}.hero{padding:0 24px}
+  section{padding:80px 24px}.numbers-row{grid-template-columns:repeat(2,1fr);gap:36px}
+  .num-item::after{display:none}.split-row{grid-template-columns:1fr;gap:36px}
+  .features-grid{grid-template-columns:1fr}.section-number{font-size:90px;left:16px}
+  .cursor,.cursor-dot{display:none}body{cursor:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- Three.js 交互背景 -->
+<canvas id="threeBg" style="position:fixed;inset:0;pointer-events:none;z-index:0"></canvas>
+
+<!-- 倒计时 -->
+<div class="countdown-overlay" id="countdown"><div class="countdown-num" id="countNum">3</div></div>
+
+<!-- 光标 -->
+<div class="cursor" id="cursor"></div><div class="cursor-dot" id="cursorDot"></div>
+
+<!-- 胶片层 -->
+<div class="film-grain"></div>
+<div class="film-scratch"></div>
+<div class="light-leak" id="lightLeak"></div>
+<div class="cinema-mask" id="cinemaMask"></div>
+<div class="projector-beam"></div>
+
+<!-- 背景 -->
+<div class="bg-dots"></div>
+<div class="bg-cinema" id="bgCinema">
+  <div class="bg-orb"></div><div class="bg-orb"></div><div class="bg-orb"></div>
+  <div class="bg-frame"></div><div class="bg-frame"></div>
+</div>
+
+<!-- 导航 -->
+<nav class="navbar" id="navbar">
+  <div class="nav-logo">S·CAMPUS</div>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#showcase">Vision</a></li>
+    <li><a href="#cta">Start</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero" id="hero">
+  <div class="clapper">
+    SCENE 1 · TAKE 1
+    <div class="clapper-line"></div>
+    DIRECTOR: AI
+  </div>
+  <div class="hero-float">✦</div><div class="hero-float">◈</div><div class="hero-float">◆</div>
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Xi'an Shiyou University · Huyi Campus</div>
+    <h1>让配送<br><em>成为艺术</em></h1>
+    <div class="hero-line"></div>
+    <p class="hero-desc">K-Means++ 智能调度 · 机器人无人车无人机<br>自提柜无接触取餐 · 3D 校园实时可视化</p>
+    <div class="hero-actions">
+      <a href="http://localhost:3000" class="btn-cinema btn-cinema-primary"><span>进入系统</span></a>
+      <a href="#features" class="btn-cinema btn-cinema-ghost">探索更多</a>
+    </div>
+  </div>
+  <div class="subtitle-bar"><p>— 西安石油大学鄠邑校区 —</p></div>
+  <div class="scroll-hint" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">
+    <span>SCROLL</span><div class="scroll-line"></div>
+  </div>
+  <div class="film-wipe"></div>
+</section>
+
+<div class="numbers-row cinema-reveal scale" style="position:relative;z-index:1">
+  <div class="num-item"><div class="num-value"><span data-count="99">0</span>%</div><div class="num-label">准时送达率</div></div>
+  <div class="num-item"><div class="num-value"><span data-count="30">0</span></div><div class="num-label">分钟·平均配送</div></div>
+  <div class="num-item"><div class="num-value"><span data-count="5000">0</span>+</div><div class="num-label">日均订单</div></div>
+  <div class="num-item"><div class="num-value"><span data-count="50">0</span>+</div><div class="num-label">智能机器人</div></div>
+</div>
+
+<section id="features">
+  <span class="section-number" data-rev-sec>01</span>
+  <div class="film-wipe"></div>
+  <div class="container">
+    <div class="section-header cinema-reveal blur">
+      <div class="section-eyebrow">Core Capabilities</div>
+      <h2>全链路智能配送</h2>
+      <p>从智能调度到无接触取餐，重新定义校园最后一公里</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-item cinema-reveal up delay-1" data-glow><div class="feature-num">I</div><h3>AI 智能调度引擎</h3><p>K-Means++ 聚类分组 · TSP 路径规划 · 模拟退火优化</p></div>
+      <div class="feature-item cinema-reveal up delay-2" data-glow><div class="feature-num">II</div><h3>多类型配送机器人</h3><p>无人车 · 室内机器人 · 无人机 · 灵活组合覆盖全场景</p></div>
+      <div class="feature-item cinema-reveal up delay-3" data-glow><div class="feature-num">III</div><h3>智能自提柜系统</h3><p>格口自动分配 · 取餐码验证 · 保温消毒 · 无接触取餐</p></div>
+      <div class="feature-item cinema-reveal up delay-4" data-glow><div class="feature-num">IV</div><h3>3D 校园可视化</h3><p>Three.js 实时渲染 · 百度MapGL轨迹 · WebSocket 位置更新</p></div>
+      <div class="feature-item cinema-reveal up delay-5" data-glow><div class="feature-num">V</div><h3>实时数据看板</h3><p>ECharts 可视化图表 · 订单趋势 · 配送效率 · 资源利用率</p></div>
+      <div class="feature-item cinema-reveal up delay-6" data-glow><div class="feature-num">VI</div><h3>企业级安全架构</h3><p>JWT 认证 · BCrypt 加密 · HikariCP 连接池 · Redis 缓存</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="showcase">
+  <span class="section-number" data-rev-sec>02</span>
+  <div class="film-wipe"></div>
+  <div class="container"><div class="split-row">
+    <div class="split-visual cinema-reveal left">
+      <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div><div class="corner corner-br"></div>
+      <div class="scene-tag">SC.02 · TK.01</div>
+      <div class="inner-glow"></div>
+      <span class="floating-icon">🏫</span><span class="floating-icon">🏫</span><span class="floating-icon">🤖</span><span class="floating-icon">📦</span><span class="floating-icon">🛸</span>🏛️
+    </div>
+    <div class="split-text cinema-reveal right">
+      <h3>专为大学校园<br>量身定制</h3>
+      <p>基于西安石油大学鄠邑校区真实地理数据，厘米级配送定位，8栋宿舍楼 + 5组自提柜精准覆盖。</p>
+      <ul class="cinema-list">
+        <li>校园建筑精准3D建模</li><li>百度 MapGL 真实地图叠加</li>
+        <li>WebSocket 实时配送追踪</li><li>OrbitControls 自由视角交互</li>
+      </ul>
+    </div>
+  </div></div>
+</section>
+
+<section class="cta-section" id="cta">
+  <div class="film-wipe"></div>
+  <div class="container cinema-reveal scale">
+    <h2>准备好改变校园了吗？</h2>
+    <p>立即体验 AI 驱动的智能配送系统</p>
+    <div style="display:flex;gap:24px;justify-content:center;flex-wrap:wrap;position:relative;z-index:1">
+      <a href="http://localhost:3000" class="btn-cinema btn-cinema-primary"><span>免费体验</span></a>
+      <a href="http://localhost:8080/doc.html" class="btn-cinema btn-cinema-ghost">API 文档</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-reel"><span class="reel-dot"></span><span class="reel-dot"></span><span class="reel-dot"></span></div>
+  <div class="footer-logo">THE END</div>
+  <div class="footer-text">A FILM BY SMARTCAMPUS</div>
+  <p>© 2026 校园智能配送系统 · 西安石油大学鄠邑校区</p>
+</footer>
+
+<script>
+// ===== 开场倒计时 =====
+(()=>{
+  const overlay=document.getElementById('countdown'),num=document.getElementById('countNum');
+  let count=3;
+  overlay.classList.add('show');
+  function tick(){
+    if(count<=0){overlay.classList.remove('show');return}
+    num.textContent=count;num.style.animation='none';num.offsetHeight;num.style.animation='countPop 0.6s ease-out';
+    count--;setTimeout(tick,800);
+  }
+  setTimeout(tick,600);
+})();
+
+// ===== 漏光随机闪烁 =====
+setInterval(()=>{document.getElementById('lightLeak').classList.add('active');setTimeout(()=>document.getElementById('lightLeak').classList.remove('active'),300)},Math.random()*8000+5000);
+
+// ===== 灰尘粒子 =====
+const bgCinema=document.getElementById('bgCinema');
+for(let i=0;i<50;i++){const d=document.createElement('div');d.className='dust-mote';d.style.cssText=`left:${Math.random()*100}%;width:${Math.random()*3+1}px;height:${Math.random()*18+6}px;animation-duration:${Math.random()*20+12}s;animation-delay:${Math.random()*12}s`;bgCinema.appendChild(d)}
+
+// ===== 光标 =====
+const cursor=document.getElementById('cursor'),cursorDot=document.getElementById('cursorDot');
+let mx=0,my=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursorDot.style.left=mx+'px';cursorDot.style.top=my+'px'});
+function animC(){cx+=(mx-cx)*0.15;cy+=(my-cy)*0.15;cursor.style.left=cx+'px';cursor.style.top=cy+'px';requestAnimationFrame(animC)}animC();
+let tt=0;document.addEventListener('mousemove',e=>{const n=Date.now();if(n-tt<40)return;tt=n;const t=document.createElement('div');t.className='trail';t.style.left=e.clientX+'px';t.style.top=e.clientY+'px';document.body.appendChild(t);setTimeout(()=>t.remove(),700)});
+document.querySelectorAll('a,button,.feature-item,.num-item,.split-visual,.btn-cinema').forEach(el=>{el.addEventListener('mouseenter',()=>cursor.classList.add('hover'));el.addEventListener('mouseleave',()=>cursor.classList.remove('hover'))});
+
+// ===== 光晕跟随 =====
+document.querySelectorAll('[data-glow]').forEach(card=>{card.addEventListener('mousemove',e=>{const r=card.getBoundingClientRect();card.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');card.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%')})});
+
+// ===== 黑边+导航+视差 =====
+const mask=document.getElementById('cinemaMask'),heroEl=document.getElementById('hero');
+window.addEventListener('scroll',()=>{const h=heroEl.offsetHeight,s=window.scrollY,p=Math.min(s/h,1);mask.classList.toggle('active',p>0.05);document.getElementById('navbar').classList.toggle('scrolled',s>h*0.25);document.querySelectorAll('.bg-orb').forEach((o,i)=>o.style.transform=`translateY(${s*0.03*(i+1)}px)`);document.querySelectorAll('.bg-frame').forEach((f,i)=>f.style.transform=`rotate(${s*0.02*(i+1)}deg)`)});
+
+// ===== 滚动显动画 =====
+const obs=new IntersectionObserver((entries)=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}})},{threshold:0.18,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.cinema-reveal').forEach(el=>obs.observe(el));
+const so=new IntersectionObserver((entries)=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')})},{threshold:0.5});
+document.querySelectorAll('[data-rev-sec]').forEach(el=>so.observe(el));
+
+// ===== 数字滚动 =====
+const co=new IntersectionObserver((entries)=>{entries.forEach(e=>{if(e.isIntersecting){const el=e.target,target=parseInt(el.dataset.count),d=2800,s=performance.now();function u(n){const p=Math.min((n-s)/d,1),ed=1-Math.pow(1-p,5);el.textContent=Math.floor(target*ed);if(p<1)requestAnimationFrame(u);else el.textContent=target}requestAnimationFrame(u);co.unobserve(el)}})},{threshold:0.5});
+document.querySelectorAll('[data-count]').forEach(el=>co.observe(el));
+
+// ===== 粒子爆发 =====
+document.addEventListener('click',e=>{const b=document.createElement('div');b.style.cssText=`position:fixed;pointer-events:none;z-index:9996;left:${e.clientX}px;top:${e.clientY}px`;for(let i=0;i<12;i++){const d=document.createElement('div'),a=Math.random()*Math.PI*2,r=Math.random()*35+15;d.style.cssText=`position:absolute;width:3px;height:3px;background:#b8944f;border-radius:50%;animation:burstOut 1s ease-out forwards;--bx:${Math.cos(a)*r}px;--by:${Math.sin(a)*r}px`;b.appendChild(d)}document.body.appendChild(b);setTimeout(()=>b.remove(),1000)});
+
+// ===== Three.js 夸张版 =====
+(()=>{
+const canvas=document.getElementById('threeBg');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,100);
+camera.position.z=28;
+
+// ===== 高级3D模型材质 =====
+const goldWF=()=>new THREE.MeshBasicMaterial({color:0xb8944f,wireframe:true,transparent:true,opacity:0.3});
+const warmWF=()=>new THREE.MeshBasicMaterial({color:0xc06a4a,wireframe:true,transparent:true,opacity:0.25});
+const goldSolid=()=>new THREE.MeshBasicMaterial({color:0xb8944f,transparent:true,opacity:0.08});
+const warmSolid=()=>new THREE.MeshBasicMaterial({color:0xc06a4a,transparent:true,opacity:0.06});
+const glowM=()=>new THREE.MeshBasicMaterial({color:0xffeedd,transparent:true,opacity:0.15,blending:THREE.AdditiveBlending});
+
+const models=[];
+function addM(mesh,rs,pulse=0){scene.add(mesh);models.push({mesh,orig:mesh.position.clone(),rs,mat:mesh.material,pulse})}
+
+// ===== 1. 配送无人机 =====
+(function(){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,1.2,8),goldWF())); // 机身
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.2,8,8),warmWF())); // 核心
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.8,6),goldSolid());arm.rotation.z=Math.PI/2;arm.rotation.y=a;arm.position.set(Math.cos(a)*0.6,0,Math.sin(a)*0.6);g.add(arm);const prop=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.03,0.12),warmWF());prop.position.set(Math.cos(a)*1.5,0,Math.sin(a)*1.5);prop.rotation.y=a+Math.PI/2;g.add(prop)}
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.4,0.3,0.5),glowM())).position.y=-0.6;
+  g.position.set(6,6,-3);addM(g,{x:0.02,y:0.03,z:0.01},1);
+})();
+
+// ===== 2. 校园建筑群 =====
+(function(){
+  const g=new THREE.Group();
+  [{w:1.5,h:3,d:1,x:0,y:1.5,z:0},{w:1,h:5,d:1.2,x:2,y:2.5,z:0.5},{w:1.8,h:2.5,d:0.8,x:-2,y:1.25,z:-0.3},{w:1.2,h:4,d:1,x:1,y:2,z:-1.5}].forEach(b=>{g.add(new THREE.Mesh(new THREE.BoxGeometry(b.w,b.h,b.d,3,4,3),goldWF())).position.set(b.x,b.y,b.z);g.add(new THREE.Mesh(new THREE.BoxGeometry(b.w-0.1,b.h-0.1,b.d-0.1),goldSolid())).position.set(b.x,b.y,b.z)});
+  for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.3,6),warmWF());r.position.set(-1.5+i*1.5,3.2,-0.5);g.add(r)}
+  g.position.set(-10,-4,-5);g.scale.set(1.2,1.2,1.2);addM(g,{x:0.003,y:0.008,z:0.002},2);
+})();
+
+// ===== 3. 水晶簇 =====
+(function(){
+  const g=new THREE.Group();
+  for(let i=0;i<8;i++){const h=Math.random()*3+1.5,geo=new THREE.ConeGeometry(Math.random()*0.3+0.15,h,4+Math.floor(Math.random()*3));const m=new THREE.Mesh(geo,warmWF());m.position.set((Math.random()-0.5)*2.5,Math.random()*h*0.4,(Math.random()-0.5)*2.5);m.rotation.set(Math.random()*0.5,Math.random()*Math.PI,Math.random()*0.5);g.add(m);const s=new THREE.Mesh(geo,warmSolid());s.position.copy(m.position);s.rotation.copy(m.rotation);g.add(s)}
+  g.position.set(14,-3,-8);addM(g,{x:0.015,y:0.01,z:0.012},3);
+})();
+
+// ===== 4. DNA 螺旋 =====
+(function(){
+  const g=new THREE.Group();
+  const pts=[],pts2=[];
+  for(let i=0;i<200;i++){const t=i*0.1,x=Math.cos(t)*1.5,z=Math.sin(t)*1.5,y=t*0.15-1.5;pts.push(new THREE.Vector3(x,y,z));pts2.push(new THREE.Vector3(-x,-y,z))}
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,0.06,8,false),goldWF()));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2),60,0.06,8,false),warmWF()));
+  for(let i=0;i<20;i++){const j=i*10;const b=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,pts[j].distanceTo(pts2[j]),4),glowM());const mid=new THREE.Vector3().addVectors(pts[j],pts2[j]).multiplyScalar(0.5);b.position.copy(mid);b.lookAt(pts[j]);g.add(b)}
+  g.position.set(-14,-2,-10);g.rotation.x=0.3;addM(g,{x:0.005,y:0.015,z:0.003},0.5);
+})();
+
+// ===== 5. 网格球艺术 =====
+(function(){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(2,16,12),goldWF()));
+  g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.4,1),warmWF()));
+  const r1=new THREE.Mesh(new THREE.TorusGeometry(2.1,0.05,16,48),glowM());r1.rotation.x=Math.PI/2;g.add(r1);
+  const r2=new THREE.Mesh(new THREE.TorusGeometry(2.1,0.05,16,48),glowM());r2.rotation.y=Math.PI/2;g.add(r2);
+  g.position.set(0,0,-8);addM(g,{x:0.008,y:0.012,z:0.006},1.5);
+})();
+
+// TorusKnot保留
+addM(new THREE.Mesh(new THREE.TorusKnotGeometry(3,0.5,150,18),goldWF()),{x:0.01,y:0.015,z:0.006},1);
+addM(new THREE.Mesh(new THREE.IcosahedronGeometry(3,2),warmWF()),{x:0.012,y:0.018,z:0.008},2.5);
+
+// 散布晶体
+for(let i=0;i<15;i++){const s=Math.random()*0.7+0.3;const g=new THREE.Mesh(Math.random()>0.5?new THREE.OctahedronGeometry(s,0):new THREE.DodecahedronGeometry(s,0),Math.random()>0.5?goldSolid():warmSolid());g.position.set((Math.random()-0.5)*26,(Math.random()-0.5)*20,(Math.random()-0.5)*22-4);addM(g,{x:Math.random()*0.02,y:Math.random()*0.02,z:Math.random()*0.02},Math.random()*3)}
+
+// 粒子 (8000个，更大更亮)
+const COUNT=8000;
+const geo=new THREE.BufferGeometry();
+const pos=new Float32Array(COUNT*3),colors=new Float32Array(COUNT*3),origs=new Float32Array(COUNT*3);
+const goldR=0.722,goldG=0.58,goldB=0.31,warmR=0.753,warmG=0.416,warmB=0.29;
+for(let i=0;i<COUNT;i++){
+  const r=Math.random()*24+3,th=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1);
+  pos[i*3]=r*Math.sin(ph)*Math.cos(th);pos[i*3+1]=r*Math.sin(ph)*Math.sin(th);pos[i*3+2]=r*Math.cos(ph);
+  origs[i*3]=pos[i*3];origs[i*3+1]=pos[i*3+1];origs[i*3+2]=pos[i*3+2];
+  const t=Math.random();colors[i*3]=goldR+(warmR-goldR)*t;colors[i*3+1]=goldG+(warmG-goldG)*t;colors[i*3+2]=goldB+(warmB-goldB)*t;
+}
+geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+const pm=new THREE.PointsMaterial({size:0.12,vertexColors:true,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0.6,map:(()=>{const c=document.createElement('canvas');c.width=20;c.height=20;const ctx=c.getContext('2d');const g=ctx.createRadialGradient(10,10,0,10,10,10);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.2,'rgba(255,255,255,0.7)');g.addColorStop(0.5,'rgba(255,220,180,0.3)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,20,20);return new THREE.CanvasTexture(c)})()});
+const pts=new THREE.Points(geo,pm);scene.add(pts);
+
+const m3=new THREE.Vector3();
+let mn={x:0,y:0},msx=0,msy=0;
+document.addEventListener('mousemove',e=>{mn.x=(e.clientX/window.innerWidth)*2-1;mn.y=-(e.clientY/window.innerHeight)*2+1});
+
+function animate(){
+  requestAnimationFrame(animate);
+  msx+=(mn.x-msx)*0.06;msy+=(mn.y-msy)*0.06;
+  m3.set(msx*16,msy*11,0);
+
+  // 粒子 - 强十倍推力
+  const pa=geo.attributes.position.array,ca=geo.attributes.color.array;
+  for(let i=0;i<COUNT;i++){
+    const ix=i*3,iy=i*3+1,iz=i*3+2,ox=origs[ix],oy=origs[iy],oz=origs[iz];
+    const dx=pa[ix]-m3.x,dy=pa[iy]-m3.y,dz=pa[iz]-m3.z,dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+    if(dist<6){
+      const force=(1-dist/6),pf=force*force*12;
+      const nx=dx/(dist+0.001),ny=dy/(dist+0.001),nz=dz/(dist+0.001);
+      pa[ix]+=(ox+nx*pf-pa[ix])*0.25;pa[iy]+=(oy+ny*pf-pa[iy])*0.25;pa[iz]+=(oz+nz*pf-pa[iz])*0.25;
+      const b=force*0.5+0.5;ca[ix]=goldR*b+warmR*(1-b);ca[iy]=goldG*b+warmG*(1-b);ca[iz]=goldB*b+warmB*(1-b);
+    }else{
+      pa[ix]+=(ox-pa[ix])*0.05;pa[iy]+=(oy-pa[iy])*0.05;pa[iz]+=(oz-pa[iz])*0.05;
+      ca[ix]+=(goldR+(warmR-goldR)*(i/COUNT)-ca[ix])*0.06;ca[iy]+=(goldG+(warmG-goldG)*(i/COUNT)-ca[iy])*0.06;ca[iz]+=(goldB+(warmB-goldB)*(i/COUNT)-ca[iz])*0.06;
+    }
+  }
+  geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+  pts.rotation.y+=0.0005;pts.rotation.x+=0.0002;
+
+  // 3D模型 - 夸张版
+  models.forEach((m,i)=>{
+    m.mesh.rotation.x+=m.rs.x;m.mesh.rotation.y+=m.rs.y;m.mesh.rotation.z+=m.rs.z;
+    // 疯狂浮动
+    const t=Date.now()*0.001;
+    m.mesh.position.y=m.orig.y+Math.sin(t*0.8+i*0.7)*1.5+Math.cos(t*1.2+i)*0.8;
+    m.mesh.position.x=m.orig.x+Math.cos(t*0.6+i*0.5)*0.7;
+    // 接近鼠标 - 夸张推开+旋转加速
+    const dx=m.mesh.position.x-m3.x,dy=m.mesh.position.y-m3.y,dz=m.mesh.position.z-m3.z;
+    const d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+    if(d<8){
+      const f=(1-d/8);
+      m.mesh.position.x+=(dx/(d+0.001))*f*0.08;
+      m.mesh.position.y+=(dy/(d+0.001))*f*0.08;
+      m.mesh.rotation.x+=f*0.04;m.mesh.rotation.y+=f*0.04;
+      if(m.mat&&m.mat.opacity!==undefined)m.mat.opacity=Math.min(0.55,0.08+f*0.18);
+      if(m.mat&&m.mat.color){
+        const c=m.mat.color;c.r=0.722+(0.753-0.722)*f;c.g=0.58+(0.416-0.58)*f;c.b=0.31+(0.29-0.31)*f;
+      }
+    }else{
+      m.mesh.position.x+=(m.orig.x-m.mesh.position.x)*0.03;
+      m.mesh.position.y+=(m.orig.y-m.mesh.position.y)*0.03;
+      if(m.mat&&m.mat.opacity!==undefined&&m.mat.opacity>0.08)m.mat.opacity*=0.97;
+    }
+    // 脉冲大小
+    m.mesh.scale&&m.mesh.scale.setScalar(1+Math.sin(t*2+m.pulse)*0.08);
+  });
+
+  renderer.render(scene,camera);
+}
+animate();
+window.addEventListener('resize',()=>{renderer.setSize(window.innerWidth,window.innerHeight);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix()});
+})();
+</script>
+</body>
+</html>

@@ -48,7 +48,7 @@ public class DashboardServiceImpl implements DashboardService {
                         .ne(Order::getStatus, DeliveryConstants.ORDER_PENDING)
                         .ne(Order::getStatus, DeliveryConstants.ORDER_CANCELLED));
         BigDecimal todayRevenue = paidOrders.stream()
-                .map(Order::getTotalAmount)
+                .map(o -> o.getTotalAmount() != null ? o.getTotalAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         vo.setTodayRevenue(todayRevenue);
 
@@ -103,13 +103,30 @@ public class DashboardServiceImpl implements DashboardService {
             vo.setCompletionRate(BigDecimal.ZERO);
         }
 
-        // 今日各状态订单分布
-        List<Map<String, Object>> statusDist = orderMapper.countByStatus(todayStart);
-        vo.setOrderStatusDistribution(statusDist != null ? statusDist : new ArrayList<>());
+        // 今日各状态订单分布（Java内存聚合，避免XML缺失）
+        List<Order> todayOrders = orderMapper.selectList(
+                new LambdaQueryWrapper<Order>().ge(Order::getCreateTime, todayStart));
+        Map<String, Long> statusMap = todayOrders.stream()
+                .collect(java.util.stream.Collectors.groupingBy(Order::getStatus, java.util.stream.Collectors.counting()));
+        List<Map<String, Object>> statusDist = new ArrayList<>();
+        if (statusMap.isEmpty()) {
+            statusDist.add(Map.of("status", "PENDING", "count", 0L));
+            statusDist.add(Map.of("status", "CONFIRMED", "count", 0L));
+            statusDist.add(Map.of("status", "COMPLETED", "count", 0L));
+        } else {
+            statusMap.forEach((k, v) -> statusDist.add(Map.of("status", k, "count", v)));
+        }
+        vo.setOrderStatusDistribution(statusDist);
 
-        // 今日下单量按小时分布
-        List<Map<String, Object>> hourlyTrend = orderMapper.countByHourToday();
-        vo.setHourlyOrderTrend(hourlyTrend != null ? hourlyTrend : new ArrayList<>());
+        // 今日下单量按小时分布（Java内存聚合）
+        Map<Integer, Long> hourMap = todayOrders.stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        o -> o.getCreateTime().getHour(), java.util.stream.Collectors.counting()));
+        List<Map<String, Object>> hourlyTrend = new ArrayList<>();
+        for (int h = 0; h < 24; h++) {
+            hourlyTrend.add(Map.of("hour", h, "count", hourMap.getOrDefault(h, 0L)));
+        }
+        vo.setHourlyOrderTrend(hourlyTrend);
 
         // 资源类型分布
         List<Map<String, Object>> resourceTypeDist = new ArrayList<>();

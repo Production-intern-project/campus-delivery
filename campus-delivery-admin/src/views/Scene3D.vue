@@ -270,10 +270,12 @@ function addCabinetMeshes(cabinetList) {
         
         // 格口小方块
         const sGeo = new THREE.BoxGeometry(slotW - 0.3, slotH - 0.3, 0.2)
-        const sMat = new THREE.MeshBasicMaterial({
-          color: isOccupied ? 0xff5722 : 0x4CAF50, // 占用=红色, 空闲=绿色
+        const sMat = new THREE.MeshStandardMaterial({
+          color: isOccupied ? 0xff5722 : 0x4CAF50,
           emissive: isOccupied ? 0xff2200 : 0x00aa00,
           emissiveIntensity: 0.3,
+          roughness: 0.6,
+          metalness: 0.1,
         })
         const slotMesh = new THREE.Mesh(sGeo, sMat)
         slotMesh.position.set(
@@ -695,7 +697,7 @@ onBeforeUnmount(() => {
 }
 .info-panel p {
   margin: 0 0 8px;
-  color: #999;
+  color: #666;
   font-size: 12px;
 }
 .legend {
@@ -744,7 +746,7 @@ onBeforeUnmount(() => {
 }
 .battery {
   margin-left: auto;
-  color: #999;
+  color: #666;
   font-size: 12px;
 }
 /* 自提柜面板 */
@@ -782,7 +784,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .slot-info {
-  color: #999;
+  color: #666;
   font-size: 12px;
 }
 /* 路线面板 */
@@ -790,21 +792,25 @@ onBeforeUnmount(() => {
   position: absolute;
   bottom: 12px;
   left: 12px;
-  background: rgba(236, 102, 76, 0.92);
+  background: rgba(255, 255, 255, 0.95);
   padding: 12px 16px;
   border-radius: 8px;
-  color: #fff;
+  color: #333;
   min-width: 180px;
   backdrop-filter: blur(8px);
+  border-left: 3px solid #ec664c;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
 }
 .route-panel h4 {
   margin: 0 0 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  color: #ec664c;
 }
 .route-info p {
   margin: 2px 0;
   font-size: 12px;
+  color: #333;
 }
 </style>
